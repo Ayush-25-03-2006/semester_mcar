@@ -30,7 +30,8 @@ from database import get_supabase
 app = Flask(
     __name__,
     template_folder=str(BASE_DIR / "templates"),
-    static_folder=None
+    static_folder=str(BASE_DIR / "static"),
+    static_url_path="/static"
 )
 
 app.secret_key = os.getenv("SECRET_KEY")
