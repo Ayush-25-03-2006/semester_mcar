@@ -277,17 +277,17 @@ def login():
 # 7. DASHBOARD
 # ==========================================
 
+
 @app.route("/dashboard")
 @login_required
 def dashboard():
-
     try:
-
         supabase = get_user_supabase()
 
-        # Attach the authenticated user's JWT to PostgREST
+        # Attach authenticated user's JWT to PostgREST
         supabase.postgrest.auth(session["access_token"])
 
+        # Fetch student profile
         response = (
             supabase.table("profiles")
             .select("*")
@@ -301,17 +301,28 @@ def dashboard():
         if not student:
             return "Student profile not found.", 404
 
+        # Get total uploaded study materials
+        materials_response = (
+            supabase.table("community_materials")
+            .select("id", count="exact")
+            .execute()
+        )
+
+        total_materials = materials_response.count or 0
+
+        # Render dashboard
         return render_template(
             "dashboard.html",
-            student=student
+            student=student,
+            total_materials=total_materials
         )
 
     except Exception as error:
-
         print("Dashboard Error:", repr(error))
         traceback.print_exc()
 
         return "Dashboard Error: " + str(error), 500
+
 
 
 # ==========================================
