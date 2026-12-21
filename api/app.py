@@ -495,7 +495,7 @@ def add_material():
             )
 
             # Save PDF information in database.
-            supabase.table("study_materials").insert({
+            supabase.table("community_materials").insert({
                 "title": title,
                 "subject": subject,
                 "description": description,
@@ -546,7 +546,7 @@ def add_material():
 
         try:
 
-            supabase.table("study_materials").insert({
+            supabase.table("community_materials").insert({
                 "title": title,
                 "subject": subject,
                 "description": description,
@@ -584,7 +584,7 @@ def download_material(material_id):
         supabase = get_user_supabase()
 
         response = (
-            supabase.table("study_materials")
+            supabase.table("community_materials")
             .select("title, material_type, file_path")
             .eq("id", material_id)
             .eq("material_type", "pdf")
@@ -635,7 +635,7 @@ def delete_material(material_id):
         user_id = session.get("user_id")
 
         response = (
-            supabase.table("study_materials")
+            supabase.table("community_materials")
             .select("*")
             .eq("id", material_id)
             .eq("uploaded_by", user_id)
@@ -657,7 +657,7 @@ def delete_material(material_id):
             )
 
         (
-            supabase.table("study_materials")
+            supabase.table("community_materials")
             .delete()
             .eq("id", material_id)
             .eq("uploaded_by", user_id)
