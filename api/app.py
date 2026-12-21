@@ -372,7 +372,7 @@ def Subject():
 # SHARED STUDY MATERIALS
 # ==========================================================
 
-BUCKET_NAME = "study-materials"
+BUCKET_NAME = "study_materials"
 
 ALLOWED_SUBJECTS = [
     "Computer Networks",
