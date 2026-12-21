@@ -396,8 +396,9 @@ def all_materials():
     try:
         supabase = get_user_supabase()
 
+        # Use the new community table
         response = (
-            supabase.table("study_materials")
+            supabase.table("community_materials")
             .select("*")
             .order("created_at", desc=True)
             .execute()
@@ -412,8 +413,11 @@ def all_materials():
         )
 
     except Exception as error:
-        app.logger.exception("Materials listing error: %r", error)
-        return "Unable to load study materials.", 500
+
+        print("COMMUNITY MATERIALS ERROR:", repr(error))
+        traceback.print_exc()
+
+        return f"Unable to load materials: {str(error)}", 500
 
 
 # ----------------------------------------------------------
