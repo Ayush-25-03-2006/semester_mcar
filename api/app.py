@@ -392,11 +392,9 @@ ALLOWED_SUBJECTS = [
 @app.route("/all-materials")
 @login_required
 def all_materials():
-
     try:
         supabase = get_user_supabase()
 
-        # Use the new community table
         response = (
             supabase.table("community_materials")
             .select("*")
@@ -406,6 +404,34 @@ def all_materials():
 
         materials = response.data or []
 
+        # Get unique contributor IDs
+        user_ids = list(set(
+            material["uploaded_by"]
+            for material in materials
+        ))
+
+        contributors = {}
+
+        if user_ids:
+            profile_response = (
+                supabase.table("profiles")
+                .select("id, full_name")
+                .in_("id", user_ids)
+                .execute()
+            )
+
+            contributors = {
+                user["id"]: user["full_name"]
+                for user in (profile_response.data or [])
+            }
+
+        # Attach contributor name to each material
+        for material in materials:
+            material["contributor_name"] = contributors.get(
+                material["uploaded_by"],
+                "Unknown Contributor"
+            )
+
         return render_template(
             "all_materials.html",
             materials=materials,
@@ -413,10 +439,7 @@ def all_materials():
         )
 
     except Exception as error:
-
-        print("COMMUNITY MATERIALS ERROR:", repr(error))
-        traceback.print_exc()
-
+        app.logger.exception("Community materials error")
         return f"Unable to load materials: {str(error)}", 500
 
 
