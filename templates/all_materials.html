@@ -1,0 +1,413 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Shared Study Materials | StudyHub</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+          rel="stylesheet">
+
+    <style>
+        body {
+            background: #f4f6fb;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .page-header {
+            background: linear-gradient(120deg, #182848, #4b6cb7);
+            color: white;
+            padding: 35px 0;
+        }
+
+        .material-card {
+            border: none;
+            border-radius: 15px;
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .material-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,.09);
+        }
+
+        .material-icon {
+            font-size: 32px;
+        }
+
+        .upload-card {
+            border: none;
+            border-radius: 16px;
+        }
+
+        .form-control, .form-select {
+            padding: 11px;
+        }
+
+        .btn {
+            border-radius: 9px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h2 class="fw-bold">
+                    <i class="bi bi-collection"></i>
+                    Shared Study Materials
+                </h2>
+                <p class="mb-0">
+                    Learn together. Share knowledge with everyone.
+                </p>
+            </div>
+
+            <a href="{{ url_for('dashboard') }}"
+               class="btn btn-light">
+                <i class="bi bi-arrow-left"></i>
+                Dashboard
+            </a>
+        </div>
+    </div>
+</header>
+
+<main class="container py-5">
+
+    <!-- Flash messages -->
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+
+    <!-- Add material -->
+
+    <div class="card upload-card shadow-sm mb-5">
+        <div class="card-body p-4">
+
+            <h4 class="fw-bold mb-3">
+                <i class="bi bi-plus-circle text-primary"></i>
+                Share Study Material
+            </h4>
+
+            <form action="{{ url_for('add_material') }}"
+                  method="POST"
+                  enctype="multipart/form-data">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">
+                            Material Title
+                        </label>
+
+                        <input type="text"
+                               name="title"
+                               class="form-control"
+                               placeholder="Example: Computer Networks Unit 1 Notes"
+                               maxlength="200"
+                               required>
+                    </div>
+
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">
+                            Subject
+                        </label>
+
+                        <select name="subject"
+                                class="form-select"
+                                required>
+
+                            <option value="">Select Subject</option>
+
+                            {% for subject in subjects %}
+                                <option value="{{ subject }}">
+                                    {{ subject }}
+                                </option>
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">
+                            Description
+                        </label>
+
+                        <textarea name="description"
+                                  class="form-control"
+                                  rows="2"
+                                  maxlength="2000"
+                                  placeholder="Write a short description..."></textarea>
+                    </div>
+
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">
+                            Material Type
+                        </label>
+
+                        <select name="material_type"
+                                id="materialType"
+                                class="form-select"
+                                required
+                                onchange="changeMaterialType()">
+
+                            <option value="">Choose material type</option>
+                            <option value="pdf">Upload PDF</option>
+                            <option value="link">Share External Link</option>
+
+                        </select>
+                    </div>
+
+
+                    <!-- PDF field -->
+
+                    <div class="col-12 d-none" id="pdfField">
+
+                        <label class="form-label fw-semibold">
+                            Select PDF
+                        </label>
+
+                        <input type="file"
+                               name="file"
+                               id="pdfInput"
+                               class="form-control"
+                               accept=".pdf,application/pdf">
+
+                        <small class="text-muted">
+                            PDF files only. Maximum size: 4 MB.
+                        </small>
+
+                    </div>
+
+
+                    <!-- Link field -->
+
+                    <div class="col-12 d-none" id="linkField">
+
+                        <label class="form-label fw-semibold">
+                            Study Resource URL
+                        </label>
+
+                        <input type="url"
+                               name="external_url"
+                               id="externalUrl"
+                               class="form-control"
+                               placeholder="https://example.com/notes">
+
+                        <small class="text-muted">
+                            Google Drive, OneDrive, YouTube, websites, etc.
+                            Make sure shared files have appropriate viewing permissions.
+                        </small>
+
+                    </div>
+
+
+                    <div class="col-12">
+                        <button type="submit"
+                                class="btn btn-primary px-4">
+
+                            <i class="bi bi-cloud-upload"></i>
+                            Share Material
+
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- All materials -->
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Community Library</h3>
+            <p class="text-muted mb-0">
+                Resources shared by students
+            </p>
+        </div>
+
+        <span class="badge bg-primary fs-6">
+            {{ materials|length }} Materials
+        </span>
+    </div>
+
+
+    <div class="row g-4">
+
+        {% for material in materials %}
+
+            <div class="col-md-6 col-lg-4">
+
+                <div class="card material-card shadow-sm h-100">
+
+                    <div class="card-body p-4">
+
+                        <div class="d-flex justify-content-between mb-3">
+
+                            {% if material.material_type == "pdf" %}
+                                <i class="bi bi-file-earmark-pdf-fill text-danger material-icon"></i>
+                                <span class="badge bg-danger">PDF</span>
+                            {% else %}
+                                <i class="bi bi-link-45deg text-primary material-icon"></i>
+                                <span class="badge bg-primary">LINK</span>
+                            {% endif %}
+
+                        </div>
+
+
+                        <h5 class="fw-bold">
+                            {{ material.title }}
+                        </h5>
+
+                        <span class="badge bg-light text-dark mb-2">
+                            {{ material.subject }}
+                        </span>
+
+                        <p class="text-muted small">
+                            {{ material.description or "No description provided." }}
+                        </p>
+
+                        <hr>
+
+                        <div class="small text-muted mb-3">
+                            <i class="bi bi-person-circle"></i>
+                            Contributor:
+                            {{ material.uploaded_by[:8] }}...
+
+                            <br>
+
+                            <i class="bi bi-calendar3"></i>
+                            {{ material.created_at[:10] if material.created_at else "Date unavailable" }}
+                        </div>
+
+
+                        {% if material.material_type == "pdf" %}
+
+                            <a href="{{ url_for(
+                                'download_material',
+                                material_id=material.id
+                            ) }}"
+                               class="btn btn-danger w-100">
+
+                                <i class="bi bi-download"></i>
+                                Download PDF
+
+                            </a>
+
+                        {% elif material.material_type == "link" %}
+
+                            <a href="{{ material.external_url }}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-primary w-100">
+
+                                <i class="bi bi-box-arrow-up-right"></i>
+                                Open Resource
+
+                            </a>
+
+                        {% endif %}
+
+
+                        {% if material.uploaded_by == session.get("user_id") %}
+
+                            <form method="POST"
+                                  action="{{ url_for(
+                                      'delete_material',
+                                      material_id=material.id
+                                  ) }}"
+                                  class="mt-2"
+                                  onsubmit="return confirm('Delete this material?')">
+
+                                <button type="submit"
+                                        class="btn btn-outline-danger btn-sm w-100">
+                                    <i class="bi bi-trash"></i>
+                                    Delete Your Material
+                                </button>
+
+                            </form>
+
+                        {% endif %}
+
+                    </div>
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <div class="col-12 text-center py-5">
+
+                <i class="bi bi-folder2-open display-1 text-muted"></i>
+
+                <h4 class="mt-3">No Materials Yet</h4>
+
+                <p class="text-muted">
+                    Be the first student to share study resources!
+                </p>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</main>
+
+
+<script>
+    function changeMaterialType() {
+
+        const type = document.getElementById("materialType").value;
+
+        const pdfField = document.getElementById("pdfField");
+        const linkField = document.getElementById("linkField");
+
+        const pdfInput = document.getElementById("pdfInput");
+        const externalUrl = document.getElementById("externalUrl");
+
+        pdfField.classList.add("d-none");
+        linkField.classList.add("d-none");
+
+        pdfInput.required = false;
+        externalUrl.required = false;
+
+        if (type === "pdf") {
+            pdfField.classList.remove("d-none");
+            pdfInput.required = true;
+            externalUrl.value = "";
+        }
+
+        if (type === "link") {
+            linkField.classList.remove("d-none");
+            externalUrl.required = true;
+            pdfInput.value = "";
+        }
+    }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

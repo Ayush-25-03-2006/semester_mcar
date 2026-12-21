@@ -1,4 +1,8 @@
-
+import uuid
+from urllib.parse import urlparse
+from werkzeug.utils import secure_filename
+from flask import send_file, abort
+from io import BytesIO
 import os
 import traceback
 from pathlib import Path
@@ -27,12 +31,14 @@ load_dotenv(BASE_DIR / ".env")
 # Import after loading environment variables
 from database import get_supabase
 
-app = Flask(
+app = Flask( 
     __name__,
     template_folder=str(BASE_DIR / "templates"),
     static_folder=str(BASE_DIR / "static"),
     static_url_path="/static"
 )
+
+app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
 
 app.secret_key = os.getenv("SECRET_KEY")
 
@@ -360,6 +366,309 @@ def OOPSJ():
 @login_required
 def Subject():
     return render_template("Subject.html")
+
+
+# ==========================================================
+# SHARED STUDY MATERIALS
+# ==========================================================
+
+BUCKET_NAME = "study-materials"
+
+ALLOWED_SUBJECTS = [
+    "Computer Networks",
+    "Artificial Intelligence",
+    "Software Engineering",
+    "Design and Analysis of Algorithms",
+    "Object Oriented Programming",
+    "Java",
+    "Other"
+]
+
+
+# ----------------------------------------------------------
+# View all shared materials
+# ----------------------------------------------------------
+
+@app.route("/all-materials")
+@login_required
+def all_materials():
+
+    try:
+        supabase = get_user_supabase()
+
+        response = (
+            supabase.table("study_materials")
+            .select("*")
+            .order("created_at", desc=True)
+            .execute()
+        )
+
+        materials = response.data or []
+
+        return render_template(
+            "all_materials.html",
+            materials=materials,
+            subjects=ALLOWED_SUBJECTS
+        )
+
+    except Exception as error:
+        app.logger.exception("Materials listing error: %r", error)
+        return "Unable to load study materials.", 500
+
+
+# ----------------------------------------------------------
+# Add a PDF or external study link
+# ----------------------------------------------------------
+
+@app.route("/materials/add", methods=["POST"])
+@login_required
+def add_material():
+
+    supabase = get_user_supabase()
+
+    title = request.form.get("title", "").strip()
+    subject = request.form.get("subject", "").strip()
+    description = request.form.get("description", "").strip()
+    material_type = request.form.get("material_type", "").strip()
+
+    if not title or len(title) > 200:
+        flash("Enter a valid title (maximum 200 characters).", "danger")
+        return redirect(url_for("all_materials"))
+
+    if subject not in ALLOWED_SUBJECTS:
+        flash("Please select a valid subject.", "danger")
+        return redirect(url_for("all_materials"))
+
+    if len(description) > 2000:
+        flash("Description is too long.", "danger")
+        return redirect(url_for("all_materials"))
+
+    user_id = session.get("user_id")
+
+    if not user_id:
+        flash("Please login again.", "warning")
+        return redirect(url_for("login"))
+
+    # ------------------------------------------------------
+    # PDF UPLOAD
+    # ------------------------------------------------------
+
+    if material_type == "pdf":
+
+        uploaded_file = request.files.get("file")
+
+        if not uploaded_file or not uploaded_file.filename:
+            flash("Please select a PDF file.", "warning")
+            return redirect(url_for("all_materials"))
+
+        filename = secure_filename(uploaded_file.filename)
+
+        if not filename.lower().endswith(".pdf"):
+            flash("Only PDF files are allowed.", "danger")
+            return redirect(url_for("all_materials"))
+
+        file_bytes = uploaded_file.read()
+
+        if not file_bytes or not file_bytes.startswith(b"%PDF-"):
+            flash("The uploaded file is not a valid PDF.", "danger")
+            return redirect(url_for("all_materials"))
+
+        if len(file_bytes) > 15 * 1024 * 1024:
+            flash("Maximum PDF size is 15 MB.", "danger")
+            return redirect(url_for("all_materials"))
+
+        storage_path = f"{user_id}/{uuid.uuid4().hex}_{filename}"
+
+        try:
+
+            # Upload PDF to private Supabase Storage.
+            supabase.storage.from_(BUCKET_NAME).upload(
+                path=storage_path,
+                file=file_bytes,
+                file_options={
+                    "content-type": "application/pdf"
+                }
+            )
+
+            # Save PDF information in database.
+            supabase.table("study_materials").insert({
+                "title": title,
+                "subject": subject,
+                "description": description,
+                "material_type": "pdf",
+                "file_path": storage_path,
+                "external_url": None,
+                "uploaded_by": user_id
+            }).execute()
+
+            flash("PDF shared successfully with all students!", "success")
+
+        except Exception as error:
+
+            # Remove uploaded object if database insertion fails.
+            try:
+                supabase.storage.from_(BUCKET_NAME).remove(
+                    [storage_path]
+                )
+            except Exception:
+                app.logger.exception("Storage cleanup failed")
+
+            app.logger.exception("PDF upload error: %r", error)
+            flash("PDF upload failed. Please try again.", "danger")
+
+        return redirect(url_for("all_materials"))
+
+    # ------------------------------------------------------
+    # EXTERNAL LINK
+    # ------------------------------------------------------
+
+    elif material_type == "link":
+
+        external_url = request.form.get("external_url", "").strip()
+
+        parsed_url = urlparse(external_url)
+
+        if (
+            not external_url
+            or len(external_url) > 2048
+            or parsed_url.scheme not in ("http", "https")
+            or not parsed_url.netloc
+            or not parsed_url.hostname
+            or parsed_url.username
+            or parsed_url.password
+        ):
+            flash("Please enter a valid HTTP or HTTPS link.", "danger")
+            return redirect(url_for("all_materials"))
+
+        try:
+
+            supabase.table("study_materials").insert({
+                "title": title,
+                "subject": subject,
+                "description": description,
+                "material_type": "link",
+                "file_path": None,
+                "external_url": external_url,
+                "uploaded_by": user_id
+            }).execute()
+
+            flash("Study link shared successfully!", "success")
+
+        except Exception as error:
+
+            app.logger.exception("Link submission error: %r", error)
+            flash("Unable to share the link. Please try again.", "danger")
+
+        return redirect(url_for("all_materials"))
+
+    else:
+
+        flash("Invalid material type.", "danger")
+        return redirect(url_for("all_materials"))
+
+
+# ----------------------------------------------------------
+# Download uploaded PDF
+# ----------------------------------------------------------
+
+@app.route("/materials/download/<int:material_id>")
+@login_required
+def download_material(material_id):
+
+    try:
+
+        supabase = get_user_supabase()
+
+        response = (
+            supabase.table("study_materials")
+            .select("title, material_type, file_path")
+            .eq("id", material_id)
+            .eq("material_type", "pdf")
+            .limit(1)
+            .execute()
+        )
+
+        rows = response.data or []
+
+        if not rows:
+            abort(404)
+
+        material = rows[0]
+
+        pdf_data = (
+            supabase.storage
+            .from_(BUCKET_NAME)
+            .download(material["file_path"])
+        )
+
+        if not pdf_data:
+            abort(404)
+
+        return send_file(
+            BytesIO(pdf_data),
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name=secure_filename(material["title"]) + ".pdf"
+        )
+
+    except Exception as error:
+
+        app.logger.exception("PDF download error: %r", error)
+        abort(404)
+
+
+# ----------------------------------------------------------
+# Delete your own material
+# ----------------------------------------------------------
+
+@app.route("/materials/delete/<int:material_id>", methods=["POST"])
+@login_required
+def delete_material(material_id):
+
+    try:
+
+        supabase = get_user_supabase()
+        user_id = session.get("user_id")
+
+        response = (
+            supabase.table("study_materials")
+            .select("*")
+            .eq("id", material_id)
+            .eq("uploaded_by", user_id)
+            .limit(1)
+            .execute()
+        )
+
+        rows = response.data or []
+
+        if not rows:
+            flash("Material not found or you cannot delete it.", "danger")
+            return redirect(url_for("all_materials"))
+
+        material = rows[0]
+
+        if material["material_type"] == "pdf" and material.get("file_path"):
+            supabase.storage.from_(BUCKET_NAME).remove(
+                [material["file_path"]]
+            )
+
+        (
+            supabase.table("study_materials")
+            .delete()
+            .eq("id", material_id)
+            .eq("uploaded_by", user_id)
+            .execute()
+        )
+
+        flash("Material deleted successfully.", "success")
+
+    except Exception as error:
+
+        app.logger.exception("Material deletion error: %r", error)
+        flash("Unable to delete material.", "danger")
+
+    return redirect(url_for("all_materials"))
+
 
 
 # ==========================================
