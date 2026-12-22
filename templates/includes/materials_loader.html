@@ -1,0 +1,35 @@
+<div id="pageLoader" class="page-loader">
+    <div class="loader-content">
+
+        <div class="loader-brand">🎓 StudyHub</div>
+
+        <div class="skeleton heading"></div>
+        <div class="skeleton description"></div>
+
+        <div class="search-filter">
+            <div class="skeleton search-box"></div>
+            <div class="skeleton filter-box"></div>
+        </div>
+
+        <div class="material-grid">
+            {% for i in range(6) %}
+            <div class="loader-card">
+                <div class="material-top">
+                    <div class="skeleton icon"></div>
+                    <div class="skeleton tag"></div>
+                </div>
+                <div class="skeleton line"></div>
+                <div class="skeleton line short"></div>
+                <div class="skeleton paragraph"></div>
+                <div class="skeleton button"></div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="loader-message">
+            <span class="spinner-border spinner-border-sm"></span>
+            Loading study materials...
+        </div>
+
+    </div>
+</div>
