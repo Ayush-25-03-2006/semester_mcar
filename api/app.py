@@ -415,10 +415,10 @@ def all_materials():
 
         materials = response.data or []
 
-        # Get unique contributor IDs
         user_ids = list(set(
             material["uploaded_by"]
             for material in materials
+            if material.get("uploaded_by")
         ))
 
         contributors = {}
@@ -436,10 +436,9 @@ def all_materials():
                 for user in (profile_response.data or [])
             }
 
-        # Attach contributor name to each material
         for material in materials:
             material["contributor_name"] = contributors.get(
-                material["uploaded_by"],
+                material.get("uploaded_by"),
                 "Unknown Contributor"
             )
 
@@ -450,8 +449,8 @@ def all_materials():
         )
 
     except Exception as error:
-        app.logger.exception("Community materials error")
-        return f"Unable to load materials: {str(error)}", 500
+        app.logger.exception("All materials error")
+        return f"Error: {str(error)}", 500
 
 
 # ----------------------------------------------------------

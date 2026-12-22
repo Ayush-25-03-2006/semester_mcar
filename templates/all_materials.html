@@ -267,6 +267,11 @@
                         <div class="small text-muted mb-3">
                             <i class="bi bi-person-circle"></i>
                             Shared by {{ material.contributor_name or "Unknown Contributor" }}
+
+                            <br>
+
+                            <i class="bi bi-calendar3"></i>
+                            {{ material.created_at[:10] if material.created_at else "Date unavailable" }}
                         </div>
 
 
