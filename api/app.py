@@ -511,7 +511,7 @@ def add_material():
             flash("The uploaded file is not a valid PDF.", "danger")
             return redirect(url_for("all_materials"))
 
-        if len(file_bytes) > 15 * 1024 * 1024:
+        if len(file_bytes) > 50 * 1024 * 1024:
             flash("Maximum PDF size is 15 MB.", "danger")
             return redirect(url_for("all_materials"))
 
