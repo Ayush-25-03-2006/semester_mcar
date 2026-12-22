@@ -511,7 +511,7 @@ def add_material():
             return redirect(url_for("all_materials"))
 
         if len(file_bytes) > 50 * 1024 * 1024:
-            flash("Maximum PDF size is 15 MB.", "danger")
+            flash("Maximum PDF size is 5 MB.", "danger")
             return redirect(url_for("all_materials"))
 
         storage_path = f"{user_id}/{uuid.uuid4().hex}_{filename}"
