@@ -515,25 +515,7 @@ def add_material():
             flash("Maximum PDF size is 15 MB.", "danger")
             return redirect(url_for("all_materials"))
 
-        # Map subjects to their designated folders
-        SUBJECT_FOLDERS = {
-            "Computer Networks": "MC4102",
-            "Design And Analysis Of Algorithms": "MC4104",
-            "Object Oriented Programming in Java": "MC4106",
-            "Software Engineering": "MC4108",
-            "Artificial Intelligence": "MC4112"
-        }
-
-        subject_folder = SUBJECT_FOLDERS.get(subject)
-
-        if not subject_folder:
-            flash("Invalid subject selected.", "danger")
-            return redirect(url_for("all_materials"))
-
-        storage_path = (
-            f"{subject_folder}/{user_id}/"
-            f"{uuid.uuid4().hex}_{filename}"
-        )
+        storage_path = f"{user_id}/{uuid.uuid4().hex}_{filename}"
 
         try:
 
@@ -724,41 +706,6 @@ def delete_material(material_id):
         flash("Unable to delete material.", "danger")
 
     return redirect(url_for("all_materials"))
-
-
-@app.route("/subject/<subject_code>")
-@login_required
-def subject_materials(subject_code):
-
-    subject_map = {
-        "MC4102": "Computer Networks",
-        "MC4104": "Design And Analysis Of Algorithms",
-        "MC4106": "Object Oriented Programming in Java",
-        "MC4108": "Software Engineering",
-        "MC4112": "Artificial Intelligence"
-    }
-
-    subject = subject_map.get(subject_code)
-
-    if not subject:
-        return "Subject not found", 404
-
-    supabase = get_user_supabase()
-
-    response = (
-        supabase.table("community_materials")
-        .select("*")
-        .eq("subject", subject)
-        .order("created_at", desc=True)
-        .execute()
-    )
-
-    return render_template(
-        "subject_materials.html",
-        materials=response.data or [],
-        subject=subject,
-        subject_code=subject_code
-    )
 
 
 
