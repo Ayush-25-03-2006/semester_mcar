@@ -1,0 +1,134 @@
+<!-- Dark Mode Shared Styles & Toggle -->
+<style>
+    /* Smooth transition when switching themes */
+    body, .stat-card, .subject-card, .sidebar, .card, .form-control, .form-select {
+        transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    /* Dark Mode Overrides */
+    body.dark-mode {
+        background: #0f172a !important;
+        color: #e2e8f0 !important;
+    }
+
+    body.dark-mode .sidebar {
+        background: #020617 !important;
+        border-right: 1px solid #1e293b;
+    }
+
+    body.dark-mode .stat-card,
+    body.dark-mode .subject-card,
+    body.dark-mode .card {
+        background: #1e293b !important;
+        color: #e2e8f0 !important;
+        border: 1px solid #334155 !important;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
+    }
+
+    body.dark-mode .stat-icon {
+        background: #0f172a !important;
+        color: #38bdf8 !important;
+    }
+
+    body.dark-mode .subject-icon {
+        color: #38bdf8 !important;
+    }
+
+    body.dark-mode .text-muted {
+        color: #94a3b8 !important;
+    }
+
+    body.dark-mode h1,
+    body.dark-mode h2,
+    body.dark-mode h3,
+    body.dark-mode h4,
+    body.dark-mode h5,
+    body.dark-mode strong {
+        color: #f8fafc;
+    }
+
+    body.dark-mode .form-control,
+    body.dark-mode .form-select {
+        background-color: #1e293b !important;
+        color: #f8fafc !important;
+        border-color: #334155 !important;
+    }
+
+    body.dark-mode .form-control::placeholder {
+        color: #64748b !important;
+    }
+
+    body.dark-mode footer {
+        color: #64748b !important;
+    }
+
+    body.dark-mode hr {
+        border-color: #334155;
+    }
+
+    /* Floating Toggle Button (Bottom-Right Corner) */
+    #themeToggleBtn {
+        position: fixed;
+        bottom: 22px;
+        right: 22px;
+        z-index: 9999;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #1e293b;
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+        transition: all 0.2s ease;
+    }
+
+    #themeToggleBtn:hover {
+        transform: scale(1.08);
+    }
+
+    body.dark-mode #themeToggleBtn {
+        background: #1e293b;
+        color: #fbbf24;
+        border-color: #334155;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+</style>
+
+<button id="themeToggleBtn" type="button" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+    <i class="bi bi-moon-fill" id="themeToggleIcon"></i>
+</button>
+
+<script>
+    (function () {
+        const body = document.body;
+        const btn = document.getElementById("themeToggleBtn");
+        const icon = document.getElementById("themeToggleIcon");
+
+        function applyTheme(mode) {
+            if (mode === "dark") {
+                body.classList.add("dark-mode");
+                icon.className = "bi bi-sun-fill";
+            } else {
+                body.classList.remove("dark-mode");
+                icon.className = "bi bi-moon-fill";
+            }
+        }
+
+        // Load saved preference (defaults to dark if you want)
+        const savedTheme = localStorage.getItem("studyhub-theme") || "dark";
+        applyTheme(savedTheme);
+
+        // Toggle on click
+        btn.addEventListener("click", function () {
+            const isDark = body.classList.contains("dark-mode");
+            const nextTheme = isDark ? "light" : "dark";
+            localStorage.setItem("studyhub-theme", nextTheme);
+            applyTheme(nextTheme);
+        });
+    })();
+</script>
