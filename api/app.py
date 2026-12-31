@@ -390,8 +390,7 @@ ALLOWED_SUBJECTS = [
     "Artificial Intelligence",
     "Software Engineering",
     "Design and Analysis of Algorithms",
-    "Object Oriented Programming",
-    "Java",
+    "Object Oriented Programming In Java",
     "Other"
 ]
 
