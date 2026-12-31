@@ -1,4 +1,3 @@
-
 <div id="pageLoader" class="page-loader">
     <div class="loader-content">
 
@@ -22,7 +21,7 @@
         </div>
 
         <div class="loader-message">
-            <span class="spinner-border spinner-border-sm"></span>
+            <span class="spinner-border spinner-border-sm me-2"></span>
             Preparing your study space...
         </div>
 
@@ -34,7 +33,7 @@
     position: fixed;
     inset: 0;
     z-index: 99999;
-    background: #f5f7fb;
+    background: #0f172a; /* Dark slate background */
     padding: 35px;
     overflow-y: auto;
     display: none;
@@ -52,13 +51,16 @@
 .loader-brand {
     font-size: 24px;
     font-weight: 700;
-    color: #2563eb;
+    color: #3b82f6; /* Bright StudyHub blue */
     margin-bottom: 55px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .skeleton {
     background: linear-gradient(
-        90deg, #e5e7eb 25%, #f8fafc 50%, #e5e7eb 75%
+        90deg, #1e293b 25%, #334155 50%, #1e293b 75%
     );
     background-size: 200% 100%;
     animation: shimmer 1.4s infinite;
@@ -88,8 +90,8 @@
 }
 
 .loader-card {
-    background: white;
-    border: 1px solid #e5e7eb;
+    background: #1e293b; /* Elevated dark card */
+    border: 1px solid #334155;
     border-radius: 15px;
     padding: 22px;
     min-height: 190px;
@@ -99,6 +101,7 @@
     width: 45px;
     height: 45px;
     margin-bottom: 20px;
+    border-radius: 10px;
 }
 
 .loader-line {
@@ -120,16 +123,18 @@
 .loader-message {
     text-align: center;
     margin-top: 35px;
-    color: #64748b;
+    color: #94a3b8;
+    font-size: 14px;
+    font-family: 'Segoe UI', sans-serif;
 }
 
-@media(max-width: 768px) {
+@media (max-width: 768px) {
     .loader-grid {
         grid-template-columns: repeat(2, 1fr);
     }
 }
 
-@media(max-width: 480px) {
+@media (max-width: 480px) {
     .loader-grid {
         grid-template-columns: 1fr;
     }
@@ -139,10 +144,11 @@
 <script>
 (function () {
     const loader = document.getElementById("pageLoader");
+    if (!loader) return;
 
+    // Show loader on internal link clicks
     document.querySelectorAll("a[href]").forEach(link => {
         link.addEventListener("click", function (event) {
-
             const href = this.getAttribute("href");
 
             if (
@@ -161,6 +167,14 @@
         });
     });
 
+    // Show loader when submitting forms (e.g., login form)
+    document.querySelectorAll("form").forEach(form => {
+        form.addEventListener("submit", function () {
+            loader.classList.add("active");
+        });
+    });
+
+    // Hide loader when page finishes showing (including back/forward navigation)
     window.addEventListener("pageshow", function () {
         loader.classList.remove("active");
     });
